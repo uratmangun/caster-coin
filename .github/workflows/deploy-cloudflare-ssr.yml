@@ -137,10 +137,14 @@ jobs:
             exit 1
           fi
           
-          # Copy server build to functions directory for Cloudflare Pages
-          echo "📋 Setting up functions directory..."
-          mkdir -p functions
-          cp build/server/index.js functions/[[path]].js
+          # DON'T overwrite the existing functions/[[path]].js file
+          # It already has the correct import structure for Cloudflare Pages
+          echo "📋 Verifying functions directory..."
+          if [ -f "functions/[[path]].js" ]; then
+            echo "✅ Functions handler found"
+          else
+            echo "⚠️ Warning: Functions handler not found, SSR may not work"
+          fi
           
           echo "✅ SSR build completed"
 
@@ -221,6 +225,7 @@ jobs:
         id: cloudflare-deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           set -e
           echo "Wrangler version:"; pnpm dlx wrangler --version
@@ -249,8 +254,9 @@ jobs:
           PROJECT_NAME="${{ steps.project-name.outputs.project_name }}"
           echo "🚀 Deploying SSR project '${PROJECT_NAME}' to Cloudflare Pages..."
           
-          # Deploy with functions directory for SSR
-          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --project-name "${PROJECT_NAME}" 2>&1) || {
+          # Deploy with functions directory explicitly specified for SSR
+          # The --functions flag tells wrangler where to find the SSR handler
+          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --functions=functions --project-name "${PROJECT_NAME}" 2>&1) || {
             echo "$DEPLOY_OUT"
             exit 1
           }
