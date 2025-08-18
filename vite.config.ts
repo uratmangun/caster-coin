@@ -26,7 +26,6 @@ export default defineConfig({
     resolve: {
       conditions: ["workerd", "worker", "browser"],
     },
-    external: ["ws"],
   },
   resolve: {
     mainFields: ["browser", "module", "main"],
@@ -37,14 +36,21 @@ export default defineConfig({
       buffer: "buffer",
       process: "process/browser",
       util: "util",
-      ws: "isomorphic-ws",
     },
   },
   build: {
     minify: true,
     rollupOptions: {
-      external: ["ws"],
+      external: ["node:*"],
+      output: {
+        globals: {
+          ws: "WebSocket",
+        },
+      },
     },
+  },
+  define: {
+    "global.WebSocket": "WebSocket",
   },
   server: {
     port: 3000,

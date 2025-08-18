@@ -1,6 +1,7 @@
 name = "caster-coin"
 compatibility_date = "2024-01-01"
 compatibility_flags = ["nodejs_compat"]
+pages_build_output_dir = "build/client"
 
 [build]
 command = "pnpm run build"
@@ -8,3 +9,13 @@ command = "pnpm run build"
 [[build.upload.rules]]
 type = "ESModule"
 globs = ["**/*.js"]
+
+# External dependencies for Cloudflare Workers
+[build.upload]
+rules = [
+  { type = "ESModule", globs = ["**/*.js"] }
+]
+
+# Mark Node.js modules as external
+[bundling]
+external = ["ws"]
