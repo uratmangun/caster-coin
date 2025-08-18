@@ -20,6 +20,30 @@ export default defineConfig({
     }),
     tsconfigPaths(),
   ],
+  ssr: {
+    target: "webworker",
+    noExternal: true,
+    resolve: {
+      conditions: ["workerd", "worker", "browser"],
+    },
+  },
+  resolve: {
+    mainFields: ["browser", "module", "main"],
+    conditions: ["workerd", "worker", "browser"],
+    alias: {
+      stream: "stream-browserify",
+      crypto: "crypto-browserify",
+      buffer: "buffer",
+      process: "process/browser",
+      util: "util",
+    },
+  },
+  build: {
+    minify: true,
+    rollupOptions: {
+      external: [],
+    },
+  },
   server: {
     port: 3000,
     fs: {

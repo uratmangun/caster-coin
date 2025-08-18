@@ -263,7 +263,7 @@ jobs:
           
           # Deploy with functions directory - wrangler will detect and upload functions
           # The functions will be built by Cloudflare with proper Workers environment
-          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --project-name "${PROJECT_NAME}" 2>&1) || {
+          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --project-name "${PROJECT_NAME}" --compatibility-flag nodejs_compat --commit-dirty=true 2>&1) || {
             echo "$DEPLOY_OUT"
             exit 1
           }
