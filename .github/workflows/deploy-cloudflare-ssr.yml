@@ -212,10 +212,10 @@ jobs:
           echo "🚀 PROJECT CREATION PHASE"
           echo "════════════════════════════════════════════════════════"
           
-          # Create the new project
+          # Create the new project with nodejs_compat flag
           echo "📦 Creating new project: ${PROJECT_NAME}"
           
-          CREATE_OUTPUT=$(pnpm dlx wrangler pages project create "${PROJECT_NAME}" --production-branch main 2>&1) || {
+          CREATE_OUTPUT=$(pnpm dlx wrangler pages project create "${PROJECT_NAME}" --production-branch main --compatibility-flag nodejs_compat 2>&1) || {
             if echo "$CREATE_OUTPUT" | grep -qi "already exists"; then
               echo "✅ Project already exists: ${PROJECT_NAME}"
             else
@@ -260,8 +260,8 @@ jobs:
           PROJECT_NAME="${{ steps.project-name.outputs.project_name }}"
           echo "🚀 Deploying SSR project '${PROJECT_NAME}' to Cloudflare Pages..."
           
-          # Deploy with nodejs_compat flag for Node.js built-in modules
-          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --project-name "${PROJECT_NAME}" --compatibility-flag=nodejs_compat 2>&1) || {
+          # Deploy - wrangler will automatically detect and use _worker.js for SSR
+          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --project-name "${PROJECT_NAME}" 2>&1) || {
             echo "$DEPLOY_OUT"
             exit 1
           }
