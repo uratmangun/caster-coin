@@ -137,14 +137,20 @@ jobs:
             exit 1
           fi
           
-          # DON'T overwrite the existing functions/[[path]].js file
-          # It already has the correct import structure for Cloudflare Pages
-          echo "📋 Verifying functions directory..."
-          if [ -f "functions/[[path]].js" ]; then
-            echo "✅ Functions handler found"
-          else
-            echo "⚠️ Warning: Functions handler not found, SSR may not work"
-          fi
+          # Copy the server build to client directory for the worker
+          echo "📋 Copying server build to client directory..."
+          cp -r build/server build/client/
+          
+          # Create _worker.js for Cloudflare Pages SSR
+          echo "📋 Creating _worker.js for SSR..."
+          echo 'import { createPagesFunctionHandler } from "@remix-run/cloudflare-pages";' > build/client/_worker.js
+          echo 'import * as build from "./server/index.js";' >> build/client/_worker.js
+          echo '' >> build/client/_worker.js
+          echo 'export const onRequest = createPagesFunctionHandler({' >> build/client/_worker.js
+          echo '  build,' >> build/client/_worker.js
+          echo '  mode: process.env.NODE_ENV,' >> build/client/_worker.js
+          echo '  getLoadContext: (context) => context.env,' >> build/client/_worker.js
+          echo '});' >> build/client/_worker.js
           
           echo "✅ SSR build completed"
 
@@ -230,7 +236,7 @@ jobs:
           set -e
           echo "Wrangler version:"; pnpm dlx wrangler --version
           
-          # For SSR deployment, we need both client build and functions
+          # For SSR deployment, we need client build with _worker.js
           echo "📦 Preparing SSR deployment..."
           
           # Verify client build exists
@@ -239,24 +245,23 @@ jobs:
             exit 1
           fi
           
-          # Verify functions directory exists
-          if [ ! -d "functions" ]; then
-            echo "❌ Error: Functions directory not found"
+          # Verify _worker.js exists for SSR
+          if [ ! -f "build/client/_worker.js" ]; then
+            echo "❌ Error: _worker.js not found - SSR won't work"
             exit 1
           fi
           
           echo "📂 Client deployment files:"
           ls -la build/client/ | head -20
           
-          echo "📂 Functions deployment files:"
-          ls -la functions/ | head -20
+          echo "📂 Verifying _worker.js:"
+          head -5 build/client/_worker.js
           
           PROJECT_NAME="${{ steps.project-name.outputs.project_name }}"
           echo "🚀 Deploying SSR project '${PROJECT_NAME}' to Cloudflare Pages..."
           
-          # Deploy with functions directory explicitly specified for SSR
-          # The --functions flag tells wrangler where to find the SSR handler
-          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --functions=functions --project-name "${PROJECT_NAME}" 2>&1) || {
+          # Deploy - wrangler will automatically detect and use _worker.js for SSR
+          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --project-name "${PROJECT_NAME}" 2>&1) || {
             echo "$DEPLOY_OUT"
             exit 1
           }
