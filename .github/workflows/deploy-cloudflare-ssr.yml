@@ -279,14 +279,15 @@ jobs:
         with:
           github-token: ${{ secrets.ADMIN_TOKEN }}
           script: |
-            const url = '${{ steps.cloudflare-deploy.outputs.url }}';
-            if (url) {
+            const projectName = '${{ steps.project-name.outputs.project_name }}';
+            const cleanUrl = `https://${projectName}.pages.dev`;
+            if (projectName) {
               await github.rest.repos.update({
                 owner: context.repo.owner,
                 repo: context.repo.repo,
-                homepage: url
+                homepage: cleanUrl
               });
-              console.log(`✅ Updated repository homepage to: ${url}`);
+              console.log(`✅ Updated repository homepage to: ${cleanUrl}`);
             }
 
       - name: Post deployment summary
