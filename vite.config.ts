@@ -36,21 +36,23 @@ export default defineConfig({
       buffer: "buffer",
       process: "process/browser",
       util: "util",
+      ws: "isomorphic-ws",
     },
   },
   build: {
     minify: true,
     rollupOptions: {
-      external: ["node:*"],
+      external: ["node:*", "ws"],
       output: {
         globals: {
-          ws: "WebSocket",
+          ws: "globalThis.WebSocket",
         },
       },
     },
   },
   define: {
-    "global.WebSocket": "WebSocket",
+    "global.WebSocket": "globalThis.WebSocket",
+    "globalThis.WebSocket": "WebSocket",
   },
   server: {
     port: 3000,
