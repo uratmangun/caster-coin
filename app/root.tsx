@@ -5,25 +5,19 @@ import {
   Scripts,
   ScrollRestoration,
 } from "@remix-run/react";
-import type { LinksFunction, MetaFunction } from "@remix-run/node";
+import type { LinksFunction, MetaFunction } from "@remix-run/cloudflare";
+import { PrivyProvider } from "@privy-io/react-auth";
 import { FarcasterSDK } from "./components/FarcasterSDK";
 import { META_CONFIG } from "~/meta-config";
 
 import "./tailwind.css";
 
 export const meta: MetaFunction = () => {
-  const metaTags = [
-    { title: META_CONFIG.title },
-    { name: "description", content: META_CONFIG.description },
+  return [
+    { title: META_CONFIG.title || "Caster Coin" },
+    { name: "description", content: META_CONFIG.description || "Farcaster Mini App" },
+    { name: "fc:miniapp", content: JSON.stringify(META_CONFIG.farcasterMiniapp) },
   ];
-
-  // Add Farcaster miniapp metadata
-  metaTags.push({
-    name: "fc:miniapp",
-    content: JSON.stringify(META_CONFIG.farcasterMiniapp)
-  });
-
-  return metaTags;
 };
 
 export const links: LinksFunction = () => [
@@ -59,5 +53,33 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  const appId = import.meta.env.VITE_PRIVY_APP_ID;
+  const clientId = import.meta.env.VITE_PRIVY_CLIENT_ID;
+  
+  if (!appId) {
+    console.error("VITE_PRIVY_APP_ID is not set in environment variables");
+    return <div>Missing Privy configuration</div>;
+  }
+
+  return (
+    <PrivyProvider
+      appId={appId}
+      clientId={clientId}
+      config={{
+        loginMethods: ['email', 'wallet'],
+        embeddedWallets: {
+          ethereum: {
+            createOnLogin: 'users-without-wallets'
+          }
+        },
+        appearance: {
+          theme: 'light',
+          accentColor: '#0ea5e9',
+          logo: 'https://your-logo-url.com/logo.png'
+        }
+      }}
+    >
+      <Outlet />
+    </PrivyProvider>
+  );
 }

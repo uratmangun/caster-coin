@@ -20,20 +20,6 @@ export default defineConfig({
     }),
     tsconfigPaths(),
   ],
-  ssr: {
-    target: "webworker",
-    noExternal: true,
-  },
-  resolve: {
-    mainFields: ["browser", "module", "main"],
-    conditions: ["workerd", "worker", "browser"],
-  },
-  build: {
-    minify: true,
-    rollupOptions: {
-      external: [],
-    },
-  },
   server: {
     port: 3000,
     fs: {

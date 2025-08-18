@@ -80,6 +80,8 @@ jobs:
           FARCASTER_FID: ${{ secrets.FARCASTER_FID }}
           FARCASTER_PRIVATE_KEY: ${{ secrets.FARCASTER_PRIVATE_KEY }}
           TOGETHER_API_KEY: ${{ secrets.TOGETHER_API_KEY }}
+          VITE_PRIVY_APP_ID: ${{ secrets.VITE_PRIVY_APP_ID }}
+          VITE_PRIVY_CLIENT_ID: ${{ secrets.VITE_PRIVY_CLIENT_ID }}
           
         run: |
           PROJECT_NAME="${{ steps.project-name.outputs.project_name }}"
@@ -108,6 +110,9 @@ jobs:
           echo "✅ All configuration scripts completed"
 
       - name: Build Remix SSR for Cloudflare Pages
+        env:
+          VITE_PRIVY_APP_ID: ${{ secrets.VITE_PRIVY_APP_ID }}
+          VITE_PRIVY_CLIENT_ID: ${{ secrets.VITE_PRIVY_CLIENT_ID }}
         run: |
           echo "📦 Building SSR app..."
           
