@@ -260,8 +260,8 @@ jobs:
           PROJECT_NAME="${{ steps.project-name.outputs.project_name }}"
           echo "🚀 Deploying SSR project '${PROJECT_NAME}' to Cloudflare Pages..."
           
-          # Deploy - wrangler will automatically detect and use _worker.js for SSR
-          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --project-name "${PROJECT_NAME}" 2>&1) || {
+          # Deploy with nodejs_compat flag for Node.js built-in modules
+          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --project-name "${PROJECT_NAME}" --compatibility-flag=nodejs_compat 2>&1) || {
             echo "$DEPLOY_OUT"
             exit 1
           }
