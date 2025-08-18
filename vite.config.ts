@@ -26,6 +26,7 @@ export default defineConfig({
     resolve: {
       conditions: ["workerd", "worker", "browser"],
     },
+    external: ["ws"],
   },
   resolve: {
     mainFields: ["browser", "module", "main"],
@@ -36,12 +37,13 @@ export default defineConfig({
       buffer: "buffer",
       process: "process/browser",
       util: "util",
+      ws: "isomorphic-ws",
     },
   },
   build: {
     minify: true,
     rollupOptions: {
-      external: [],
+      external: ["ws"],
     },
   },
   server: {
