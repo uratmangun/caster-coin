@@ -46,21 +46,60 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run configuration scripts
+      - name: Generate Cloudflare Pages project name
+        id: project-name
         run: |
-          echo "🚀 Running configuration scripts..."
+          # Get repository name and convert to lowercase
+          REPO_NAME=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
           
-          # Check if generate-farcaster-auth.js exists and run it
-          if [ -f "scripts/generate-farcaster-auth.js" ]; then
-            echo "🔐 Running generate-farcaster-auth.js..."
-            node scripts/generate-farcaster-auth.js
-          fi
+          # Generate a 6-character random ID
+          RANDOM_ID=$(head /dev/urandom | tr -dc 'a-z0-9' | head -c 6)
+          
+          # Format: {truncated-repo-name}-{6-char-random}
+          # Max repo name length: 26 - 1 (hyphen) - 6 (random) = 19 chars
+          TRUNCATED_REPO=$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g' | sed -E 's/^-+|-+$//g' | cut -c1-19)
+          
+          # Create project name
+          PROJECT_NAME="${TRUNCATED_REPO}-${RANDOM_ID}"
+          
+          # Final validation: ensure length <= 26 and doesn't start/end with hyphen
+          PROJECT_NAME=$(echo "$PROJECT_NAME" | sed -E 's/^-+|-+$//g' | cut -c1-26)
+          
+          echo "📦 Repository name: '$REPO_NAME'"
+          echo "📦 Truncated repo name: '$TRUNCATED_REPO'"
+          echo "📦 Random ID: '$RANDOM_ID'"
+          echo "📦 Generated project name: '$PROJECT_NAME' (${#PROJECT_NAME} chars)"
+          
+          echo "project_name=$PROJECT_NAME" >> $GITHUB_OUTPUT
+          
+          # Also set as environment variable
+          echo "PROJECT_SLUG=$PROJECT_NAME" >> $GITHUB_ENV
 
-          # Check if generate-flux-images.js exists and run it
-          if [ -f "scripts/generate-flux-images.js" ]; then
-            echo "🎨 Running generate-flux-images.js..."
-            node scripts/generate-flux-images.js
-          fi
+      - name: Run project configuration scripts
+        env:
+          FARCASTER_FID: ${{ secrets.FARCASTER_FID }}
+          FARCASTER_PRIVATE_KEY: ${{ secrets.FARCASTER_PRIVATE_KEY }}
+          TOGETHER_API_KEY: ${{ secrets.TOGETHER_API_KEY }}
+          
+        run: |
+          PROJECT_NAME="${{ steps.project-name.outputs.project_name }}"
+          FARCASTER_DOMAIN="https://${PROJECT_NAME}.pages.dev"
+          
+          echo "🔧 Running configuration scripts with:"
+          echo "   PROJECT_NAME=${PROJECT_NAME}"
+          echo "   FARCASTER_DOMAIN=${FARCASTER_DOMAIN}"
+          
+          # Export environment variables for scripts
+          export FARCASTER_DOMAIN="${FARCASTER_DOMAIN}"
+          export PROJECT_NAME="${PROJECT_NAME}"
+                      
+          # Run generate-farcaster-auth.js
+          echo "🔐 Running generate-farcaster-auth.js..."
+          node scripts/generate-farcaster-auth.js
+          
+          # Run generate-flux-images.js
+          echo "🎨 Running generate-flux-images.js..."
+          node scripts/generate-flux-images.js
 
           # Run generate-meta-config.js
           echo "📝 Running generate-meta-config.js..."
@@ -104,35 +143,6 @@ jobs:
           cp build/server/index.js functions/[[path]].js
           
           echo "✅ SSR build completed"
-
-      - name: Generate Cloudflare Pages project name
-        id: project-name
-        run: |
-          # Get repository name and convert to lowercase
-          REPO_NAME=$(echo "${{ github.event.repository.name }}" | tr '[:upper:]' '[:lower:]')
-          
-          # Generate a 6-character random ID
-          RANDOM_ID=$(head /dev/urandom | tr -dc 'a-z0-9' | head -c 6)
-          
-          # Format: {truncated-repo-name}-{6-char-random}
-          # Max repo name length: 26 - 1 (hyphen) - 6 (random) = 19 chars
-          TRUNCATED_REPO=$(echo "$REPO_NAME" | tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9-]+/-/g' | sed -E 's/^-+|-+$//g' | cut -c1-19)
-          
-          # Create project name
-          PROJECT_NAME="${TRUNCATED_REPO}-${RANDOM_ID}"
-          
-          # Final validation: ensure length <= 26 and doesn't start/end with hyphen
-          PROJECT_NAME=$(echo "$PROJECT_NAME" | sed -E 's/^-+|-+$//g' | cut -c1-26)
-          
-          echo "📦 Repository name: '$REPO_NAME'"
-          echo "📦 Truncated repo name: '$TRUNCATED_REPO'"
-          echo "📦 Random ID: '$RANDOM_ID'"
-          echo "📦 Generated project name: '$PROJECT_NAME' (${#PROJECT_NAME} chars)"
-          
-          echo "project_name=$PROJECT_NAME" >> $GITHUB_OUTPUT
-          
-          # Also set as environment variable
-          echo "PROJECT_SLUG=$PROJECT_NAME" >> $GITHUB_ENV
 
       - name: Create Cloudflare Pages project with cleanup
         env:
