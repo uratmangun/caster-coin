@@ -9,13 +9,3 @@ command = "pnpm run build"
 [[build.upload.rules]]
 type = "ESModule"
 globs = ["**/*.js"]
-
-# External dependencies for Cloudflare Workers
-[build.upload]
-rules = [
-  { type = "ESModule", globs = ["**/*.js"] }
-]
-
-# Mark Node.js modules as external
-[bundling]
-external = ["ws"]

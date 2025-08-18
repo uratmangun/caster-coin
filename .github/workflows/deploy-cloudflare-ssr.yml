@@ -258,12 +258,38 @@ jobs:
           echo "📂 Functions files:"
           ls -la functions/ | head -20
           
+          # Create a temporary _worker.js file to handle WebSocket polyfill
+          echo "🔧 Creating WebSocket polyfill wrapper..."
+          cat > functions/_worker.js << 'EOF'
+          // WebSocket polyfill for Cloudflare Workers
+          if (typeof globalThis.WebSocket === 'undefined' && typeof WebSocket !== 'undefined') {
+            globalThis.WebSocket = WebSocket;
+          }
+          
+          // Mock 'ws' module for server-side code
+          if (typeof globalThis.require === 'undefined') {
+            globalThis.require = (module) => {
+              if (module === 'ws') {
+                return WebSocket;
+              }
+              throw new Error(`Module ${module} not found`);
+            };
+          }
+          
+          export { default } from './[[path]].js';
+          EOF
+          
           PROJECT_NAME="${{ steps.project-name.outputs.project_name }}"
           echo "🚀 Deploying SSR project '${PROJECT_NAME}' to Cloudflare Pages..."
           
           # Deploy with functions directory - wrangler will detect and upload functions
           # The functions will be built by Cloudflare with proper Workers environment
-          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --project-name "${PROJECT_NAME}" --commit-dirty=true 2>&1) || {
+          # Use --compatibility-flags to enable nodejs_compat
+          DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client \
+            --project-name "${PROJECT_NAME}" \
+            --commit-dirty=true \
+            --compatibility-date 2024-01-01 \
+            --compatibility-flags nodejs_compat 2>&1) || {
             echo "$DEPLOY_OUT"
             exit 1
           }
