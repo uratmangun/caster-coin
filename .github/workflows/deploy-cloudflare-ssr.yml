@@ -284,12 +284,9 @@ jobs:
           
           # Deploy with functions directory - wrangler will detect and upload functions
           # The functions will be built by Cloudflare with proper Workers environment
-          # Use --compatibility-flags to enable nodejs_compat
           DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client \
             --project-name "${PROJECT_NAME}" \
-            --commit-dirty=true \
-            --compatibility-date 2024-01-01 \
-            --compatibility-flags nodejs_compat 2>&1) || {
+            --commit-dirty=true 2>&1) || {
             echo "$DEPLOY_OUT"
             exit 1
           }
