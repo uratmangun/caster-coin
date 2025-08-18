@@ -22,7 +22,7 @@ export default defineConfig({
   ],
   ssr: {
     target: "webworker",
-    external: ["ws", "node:*"],
+    external: ["ws"],
     resolve: {
       conditions: ["workerd", "worker", "browser"],
     },
