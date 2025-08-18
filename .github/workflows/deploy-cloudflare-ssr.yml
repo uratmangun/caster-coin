@@ -137,15 +137,16 @@ jobs:
             exit 1
           fi
           
-          # Ensure functions directory has the correct SSR handler
-          echo "📋 Verifying functions directory for SSR..."
-          if [ ! -f "functions/[[path]].js" ]; then
-            echo "❌ Error: functions/[[path]].js not found"
-            exit 1
-          fi
+          # Copy functions directory to build/client for deployment
+          echo "📋 Copying functions directory for SSR..."
+          cp -r functions build/client/
           
           echo "📂 Functions handler:"
-          head -10 functions/[[path]].js
+          head -10 build/client/functions/[[path]].js
+          
+          # Copy server build to build/client for functions to access
+          echo "📋 Copying server build for functions..."
+          cp -r build/server build/client/
           
           echo "✅ SSR build completed"
 

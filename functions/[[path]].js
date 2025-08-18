@@ -1,7 +1,7 @@
 import { createPagesFunctionHandler } from "@remix-run/cloudflare-pages";
 
 // @ts-ignore
-import * as build from "../build/server";
+import * as build from "../build/server/index.js";
 
 export const onRequest = createPagesFunctionHandler({
   build,
