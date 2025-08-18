@@ -11,18 +11,28 @@ declare module "@remix-run/cloudflare" {
 export default defineConfig({
   plugins: [
     remix({
-      ssr: false,
       future: {
         v3_fetcherPersist: true,
         v3_relativeSplatPath: true,
         v3_throwAbortReason: true,
-        v3_singleFetch: true,
-        v3_lazyRouteDiscovery: true,
       },
     }),
     tsconfigPaths(),
   ],
+  ssr: {
+    noExternal: true,
+  },
+  resolve: {
+    mainFields: ["browser", "module", "main"],
+    conditions: ["workerd", "worker", "browser"],
+  },
+  build: {
+    minify: true,
+  },
   server: {
-       allowedHosts: true, // Allow all hosts (including ngrok tunnels)
+    port: 3000,
+    fs: {
+      allow: [".."],
+    },
   },
 });

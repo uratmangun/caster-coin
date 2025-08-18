@@ -4,9 +4,10 @@ import ky from "ky";
 import { META_CONFIG } from "~/meta-config";
 
 export const meta: MetaFunction = () => {
+  const title = import.meta.env.VITE_APP_TITLE || "Welcome to Remix!";
   const metaTags = [
-    { title: META_CONFIG.title },
-    { name: "description", content: META_CONFIG.description },
+    { title: title as string },
+    { name: "description", content: "Welcome to Remix!" },
   ];
 
   // Add Fardata
@@ -27,12 +28,15 @@ export default function Index() {
   const [loading, setLoading] = useState<Record<string, boolean>>({});
   const ghCommand = `gh repo create my-farcaster-app --template uratmangun/farcaster-mini-app --public --clone`;
 
+  const handleButtonPress = () => {
+    // No longer needed, using Remix API routes directly
+  }
+
   const callFunction = async (functionName: string, endpoint: string) => {
     setLoading(prev => ({ ...prev, [functionName]: true }));
     try {
-      const apiBaseUrl = import.meta.env.VITE_API_BASE_URL || homeUrl || 'http://localhost:8000';
-      const fullUrl = `${apiBaseUrl}${endpoint}`;
-      const response = await ky.get(fullUrl).json();
+      // Use Remix API routes directly
+      const response = await ky.get(endpoint).json();
       setApiResults(prev => ({ ...prev, [functionName]: response }));
     } catch (error) {
       console.error(`Error calling ${functionName}:`, error);
