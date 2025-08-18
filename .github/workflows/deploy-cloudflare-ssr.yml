@@ -137,20 +137,15 @@ jobs:
             exit 1
           fi
           
-          # Copy the server build to client directory for the worker
-          echo "📋 Copying server build to client directory..."
-          cp -r build/server build/client/
+          # Ensure functions directory has the correct SSR handler
+          echo "📋 Verifying functions directory for SSR..."
+          if [ ! -f "functions/[[path]].js" ]; then
+            echo "❌ Error: functions/[[path]].js not found"
+            exit 1
+          fi
           
-          # Create _worker.js for Cloudflare Pages SSR
-          echo "📋 Creating _worker.js for SSR..."
-          echo 'import { createPagesFunctionHandler } from "@remix-run/cloudflare-pages";' > build/client/_worker.js
-          echo 'import * as build from "./server/index.js";' >> build/client/_worker.js
-          echo '' >> build/client/_worker.js
-          echo 'export const onRequest = createPagesFunctionHandler({' >> build/client/_worker.js
-          echo '  build,' >> build/client/_worker.js
-          echo '  mode: process.env.NODE_ENV,' >> build/client/_worker.js
-          echo '  getLoadContext: (context) => context.env,' >> build/client/_worker.js
-          echo '});' >> build/client/_worker.js
+          echo "📂 Functions handler:"
+          head -10 functions/[[path]].js
           
           echo "✅ SSR build completed"
 
@@ -212,10 +207,10 @@ jobs:
           echo "🚀 PROJECT CREATION PHASE"
           echo "════════════════════════════════════════════════════════"
           
-          # Create the new project with nodejs_compat flag
+          # Create the new project
           echo "📦 Creating new project: ${PROJECT_NAME}"
           
-          CREATE_OUTPUT=$(pnpm dlx wrangler pages project create "${PROJECT_NAME}" --production-branch main --compatibility-flag nodejs_compat 2>&1) || {
+          CREATE_OUTPUT=$(pnpm dlx wrangler pages project create "${PROJECT_NAME}" --production-branch main 2>&1) || {
             if echo "$CREATE_OUTPUT" | grep -qi "already exists"; then
               echo "✅ Project already exists: ${PROJECT_NAME}"
             else
@@ -236,7 +231,7 @@ jobs:
           set -e
           echo "Wrangler version:"; pnpm dlx wrangler --version
           
-          # For SSR deployment, we need client build with _worker.js
+          # For SSR deployment, we need client build and functions
           echo "📦 Preparing SSR deployment..."
           
           # Verify client build exists
@@ -245,22 +240,23 @@ jobs:
             exit 1
           fi
           
-          # Verify _worker.js exists for SSR
-          if [ ! -f "build/client/_worker.js" ]; then
-            echo "❌ Error: _worker.js not found - SSR won't work"
+          # Verify functions directory exists
+          if [ ! -d "functions" ]; then
+            echo "❌ Error: Functions directory not found"
             exit 1
           fi
           
           echo "📂 Client deployment files:"
           ls -la build/client/ | head -20
           
-          echo "📂 Verifying _worker.js:"
-          head -5 build/client/_worker.js
+          echo "📂 Functions files:"
+          ls -la functions/ | head -20
           
           PROJECT_NAME="${{ steps.project-name.outputs.project_name }}"
           echo "🚀 Deploying SSR project '${PROJECT_NAME}' to Cloudflare Pages..."
           
-          # Deploy - wrangler will automatically detect and use _worker.js for SSR
+          # Deploy with functions directory - wrangler will detect and upload functions
+          # The functions will be built by Cloudflare with proper Workers environment
           DEPLOY_OUT=$(pnpm dlx wrangler pages deploy build/client --project-name "${PROJECT_NAME}" 2>&1) || {
             echo "$DEPLOY_OUT"
             exit 1
